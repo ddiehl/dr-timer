@@ -26,6 +26,10 @@
 	<string>Pilot Timer records a workout while you fly so the leg timer keeps running and can vibrate when a leg ends.</string>
 	<key>WKApplication</key>
 	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>com.spartatechnology.drtimer</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>

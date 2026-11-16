@@ -33,5 +33,6 @@ struct TimeUpView: View {
         // Deepens once the leg is actually overdue, so the state is readable
         // from a glance without reading the numbers.
         .background(seconds > 0 ? Color(red: 0.23, green: 0.05, blue: 0.05) : .black)
+        .modifier(EndFlightMenu(run: run))
     }
 }

@@ -5,8 +5,20 @@ import DRCore
 struct FlightListView: View {
     let model: WatchAppModel
 
+    @State private var permissions = PermissionWatcher()
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some View {
         List {
+            if let warning = permissions.warning {
+                // Before the flight, not during it: this is the one moment the
+                // pilot can still do something about it.
+                Text(warning)
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .padding(.vertical, 2)
+            }
+
             if model.flights.isEmpty {
                 // Says what to do about it rather than only that it is empty:
                 // the fix is on the phone, which is not in the pilot's hand.
@@ -37,6 +49,12 @@ struct FlightListView: View {
             }
         }
         .navigationTitle("Flights")
+        .task { await permissions.refresh() }
+        // Permission can be changed in Settings and come back a different app;
+        // re-read it rather than trusting the value from launch.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await permissions.refresh() } }
+        }
     }
 }
 

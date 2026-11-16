@@ -116,6 +116,16 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(sync.sent.count, afterInit)
     }
 
+    /// A phone that cannot read its own flights must not tell the Watch the
+    /// pilot has none: the Watch's copy may be the last one left.
+    func testCorruptFlightsFileDoesNotSendAnEmptyListToTheWatch() throws {
+        try Data("{ not valid json".utf8).write(to: dir.appendingPathComponent("flights.json"))
+        let sync = FakeSync()
+        let model = makeModel(sync: sync)
+        XCTAssertNotNil(model.storageError)
+        XCTAssertEqual(sync.sent, [])
+    }
+
     func testCorruptFlightsFileIsKeptAsideAndNewFlightPersists() throws {
         let corrupt = Data("{ not valid json".utf8)
         try corrupt.write(to: dir.appendingPathComponent("flights.json"))

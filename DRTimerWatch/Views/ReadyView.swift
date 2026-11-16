@@ -24,5 +24,7 @@ struct ReadyView: View {
             .foregroundStyle(.black)
         }
         .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(EndFlightMenu(run: run))
     }
 }

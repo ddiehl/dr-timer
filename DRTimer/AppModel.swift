@@ -24,12 +24,15 @@ final class AppModel {
         self.sync = sync
         do {
             flights = try repository.loadAll()
+            // The Watch app may launch long after the last change on the phone,
+            // so offer the current list straight away rather than waiting for an
+            // edit. Only after a clean load: a phone that could not read its own
+            // flights must not tell the Watch the pilot has none, because the
+            // Watch's copy may be the last one left.
+            sync?.send(flights)
         } catch {
             storageError = Self.moveUnreadableFileAside(repository.fileURL, reason: error)
         }
-        // The Watch app may launch long after the last change on the phone, so
-        // offer the current list straight away rather than waiting for an edit.
-        sync?.send(flights)
     }
 
     /// An unreadable flights file must never be overwritten by the next save:

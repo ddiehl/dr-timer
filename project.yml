@@ -76,7 +76,12 @@ targets:
         WKCompanionAppBundleIdentifier: com.spartatechnology.drtimer
         WKRunsIndependentlyOfCompanionApp: true
         # The workout session is what keeps the Watch running its own timers
-        # and haptics for the length of a flight.
+        # and haptics for the length of a flight. The session alone is not
+        # enough: without this background mode watchOS still suspends the app
+        # when the wrist drops, which is exactly the case the Watch app exists
+        # to cover.
+        WKBackgroundModes:
+          - workout-processing
         NSHealthShareUsageDescription: Pilot Timer records a workout while you fly so the leg timer keeps running and can vibrate when a leg ends.
         NSHealthUpdateUsageDescription: Pilot Timer records a workout while you fly so the leg timer keeps running and can vibrate when a leg ends.
     entitlements:
