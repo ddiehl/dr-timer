@@ -7,9 +7,8 @@ struct WatchRootView: View {
 
     var body: some View {
         NavigationStack {
-            if model.run != nil {
-                // Replaced by the run screens in the next task.
-                Text("Flying")
+            if let run = model.run {
+                RunScreen(model: model, run: run)
             } else {
                 FlightListView(model: model)
             }

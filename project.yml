@@ -16,14 +16,11 @@ targets:
     sources: [DRTimer]
     dependencies:
       - package: DRCore
-      # The Watch app must eventually be embedded here so installing the phone
-      # app offers it. That dependency is deliberately not declared yet: with
-      # it, building or testing the DRTimer scheme requires the watchOS
-      # platform to be installed, and without it Xcode refuses the phone scheme
-      # outright ("watchOS 26.5 must be installed in order to test the
-      # scheme"). Until the platform is installed, declaring it would make the
-      # shipped iPhone app unbuildable on this machine.
-      # Restore with: - target: DRTimerWatch
+      # Embeds the Watch app, so installing the phone app offers it. Note that
+      # this makes the DRTimer scheme require the watchOS platform: without it
+      # installed, Xcode refuses the phone scheme outright ("watchOS 26.5 must
+      # be installed in order to test the scheme").
+      - target: DRTimerWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.spartatechnology.drtimer
