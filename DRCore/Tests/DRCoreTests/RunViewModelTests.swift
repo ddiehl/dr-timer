@@ -58,7 +58,7 @@ final class RunViewModelTests: XCTestCase {
         XCTAssertEqual(vm.remainingSeconds, 1)
         XCTAssertEqual(alerts.count("start"), 0)
         clock.advance(1); vm.refresh()
-        XCTAssertEqual(vm.run.phase, .timeUp(leg: 0))
+        XCTAssertEqual(vm.run.phase, .timeUp(leg: 0, endedAt: Date(timeIntervalSince1970: 1_000_060)))
         XCTAssertEqual(vm.remainingSeconds, 0)
         XCTAssertEqual(alerts.count("start"), 1)
     }
@@ -118,11 +118,25 @@ final class RunViewModelTests: XCTestCase {
         clock.advance(500)
         let a2 = RecordingAlerts()
         let restored = RunViewModel.restoreIfAny(store: store, clock: clock, alerts: a2)
-        XCTAssertEqual(restored?.run.phase, .timeUp(leg: 0))
+        XCTAssertEqual(restored?.run.phase, .timeUp(leg: 0, endedAt: Date(timeIntervalSince1970: 1_000_060)))
         XCTAssertEqual(a2.count("start"), 1)
         XCTAssertEqual(a2.count("schedule"), 0)
         restored?.refresh()
         XCTAssertEqual(a2.count("start"), 1)
+    }
+
+    /// Relaunching after the leg was due to end must show how long the pilot is
+    /// overdue, counted from the original end rather than from the relaunch.
+    func testRestoreAfterEndPassedGoesToTimeUpWithOriginalEnd() {
+        let vm = makeVM()
+        vm.primaryTapped()
+        let end = Date(timeIntervalSince1970: 1_000_060)
+        clock.advance(150)
+        let a2 = RecordingAlerts()
+        let restored = RunViewModel.restoreIfAny(store: store, clock: clock, alerts: a2)
+        XCTAssertEqual(restored?.run.phase, .timeUp(leg: 0, endedAt: end))
+        XCTAssertEqual(a2.count("start"), 1)
+        XCTAssertEqual(restored?.run.overdue(at: clock.now), 90)
     }
 
     func testRestoreWithNothingSavedReturnsNil() {
@@ -163,7 +177,7 @@ final class RunViewModelTests: XCTestCase {
         vm.primaryTapped()
         XCTAssertEqual(store.load()?.phase, vm.run.phase)
         clock.advance(60); vm.refresh()
-        XCTAssertEqual(store.load()?.phase, .timeUp(leg: 0))
+        XCTAssertEqual(store.load()?.phase, .timeUp(leg: 0, endedAt: Date(timeIntervalSince1970: 1_000_060)))
         vm.primaryTapped()
         XCTAssertEqual(store.load()?.phase, vm.run.phase)
     }
