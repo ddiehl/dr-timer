@@ -101,3 +101,39 @@ or speaker) and the phone vibrates, without unlocking.
 If **(b)** or **(d)** fails, the alert approach must be changed before this app is used
 in flight. The same applies to any failure in (g) to (q). Write down exactly what happened (sound? vibration? notification?
 headset or speaker?) and report it back.
+
+## Watch
+
+The Watch app is flight mode only: it flies flights planned on the phone and
+never edits them. Nothing below has been run on a real Watch yet.
+
+**How it stays awake.** watchOS suspends an ordinary app seconds after the wrist
+drops, which would stop both the countdown and the haptics. So picking a flight
+starts an `HKWorkoutSession` (activity type "other"), which is the supported way
+to keep running with the wrist down; it ends when you leave the run. A local
+notification at the leg's end date is the backup for when the app is not running
+at all. At time up the Watch vibrates about every 1.5 s until you tap, because a
+single buzz with the wrist down is easy to miss.
+
+**Setup.** Install from Xcode onto the Watch, allow notifications and allow
+Health access when asked. Save a test flight on the phone with leg 1 = 1:00 and
+leg 2 = 1:00, plus one longer flight with a 15-minute leg.
+
+| # | Steps | Expected | Result |
+|---|-------|----------|--------|
+| a | Save a flight on the phone with the Watch app closed, then open the Watch app. Then turn **Bluetooth off on the phone** (or leave the phone behind) and open the Watch app again. | The flight is listed, with its leg count and total time, and a "Synced …" line. It is still listed with the phone away: the Watch keeps its own copy. | |
+| b | Start a 1-minute leg, then **lower your wrist** and wait. | At time up the Watch vibrates repeatedly. Raising your wrist shows the time-up screen with the landmark and the overdue count already running. | |
+| c | Start a **15-minute** leg and keep the wrist down for the whole leg. | Vibrates at the end. This is the check that the workout session really holds the app awake for a realistic leg. | |
+| d | Start a 1-minute leg, then **force-quit the app** (or let the Watch suspend it). Wait past the end. | One notification buzz arrives, titled "Time's up" with the landmark. Reopening shows the time-up screen. | |
+| e | At time up, tap **Next leg**. | The vibration stops immediately and does not resume, and the next leg starts counting. On the last leg the button reads **Finish**. | |
+| f | While a leg counts, **tap once**. Then **long-press** and choose "Skip to next leg", and confirm. | A single tap does nothing. The long press opens the menu; skipping asks "Skip leg?" first, and only then moves to the next leg. | |
+| g | Long-press mid-leg, choose **Pause**, wait, then long-press and choose **Resume**. | The clock freezes and the screen says paused; resuming continues from the frozen time, not from where it would have been. | |
+| h | Relaunch the app mid-leg. Then relaunch it **after** the end time has passed. | Mid-leg it comes back counting with the right time left. After the end time it comes back on the time-up screen, vibrating, with the overdue count measured from the leg's own end — not from when you reopened it. | |
+| i | First run on a clean install. | Health permission is asked for once; after allowing, the green workout indicator shows while a flight is open. Declining Health still lets you fly, with the app awake only while it is frontmost. | |
+| j | Note the Watch battery % at the start of a 1–2 h run. | Note the % used per hour: ____ %/h. It must be affordable for your longest flight. | |
+| k | Start a run on the Watch, then **delete or edit that flight on the phone** mid-run. | The run on the Watch carries on unchanged with its own copy; the list updates only once you leave the run. | |
+| l | Delete every flight on the phone, then open the Watch app. | The Watch shows "No flights" and "Send flights from the iPhone." rather than a blank screen. | |
+
+If **(c)** fails, the workout session is not holding the app awake and the Watch
+app must not be relied on with the wrist down. If **(b)** or **(e)** fails, the
+repeating alert is not working and the whole point of the Watch app is lost.
