@@ -133,6 +133,9 @@ leg 2 = 1:00, plus one longer flight with a 15-minute leg.
 | j | Note the Watch battery % at the start of a 1–2 h run. | Note the % used per hour: ____ %/h. It must be affordable for your longest flight. | |
 | k | Start a run on the Watch, then **delete or edit that flight on the phone** mid-run. | The run on the Watch carries on unchanged with its own copy; the list updates only once you leave the run. | |
 | l | Delete every flight on the phone, then open the Watch app. | The Watch shows "No flights" and "Send flights from the iPhone." rather than a blank screen. | |
+| m | Tap a flight by mistake, then **long-press** the ready screen and confirm "End flight". Repeat from a time-up screen. | You get back to the flight list without flying the whole flight. Force-quitting instead should bring the run back, so this gesture is the only way out. | |
+| n | In the Watch's Settings, turn **off** Health access (or notifications) for Pilot Timer, then open the flight list. | An orange line warns that the timer only runs while the app is open (or that there is no backup buzz). It disappears when access is restored, without relaunching. | |
+| o | Long-press mid-leg to open the menu, then let the leg reach **time up** with the menu still open. | Note what happens: the menu's Pause and Skip do nothing once the leg has ended. This is a known rough edge — record whether it is confusing in practice. | |
 
 If **(c)** fails, the workout session is not holding the app awake and the Watch
 app must not be relied on with the wrist down. If **(b)** or **(e)** fails, the
