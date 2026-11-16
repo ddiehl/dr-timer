@@ -31,7 +31,7 @@ private final class Timers: TimerScheduling {
         let t = Tmr(nil, action); all.append(t); return t
     }
 }
-private final class Clk: Clock {
+private final class Clk: RunClock {
     var now = Date(timeIntervalSince1970: 1_000_000)
 }
 

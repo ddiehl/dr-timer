@@ -1,8 +1,7 @@
 import XCTest
-import DRCore
-@testable import DRTimer
+@testable import DRCore
 
-private final class FakeClock: Clock {
+private final class FakeClock: RunClock {
     var now: Date
     init(_ now: Date = Date(timeIntervalSince1970: 1_000_000)) { self.now = now }
     func advance(_ s: TimeInterval) { now = now.addingTimeInterval(s) }

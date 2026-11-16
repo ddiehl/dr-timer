@@ -1,16 +1,18 @@
 import Foundation
 import Observation
-import DRCore
 
-protocol Clock {
+/// Named `RunClock` rather than `Clock` to avoid clashing with Swift's own
+/// `Clock` protocol, which is in scope everywhere Foundation is imported.
+public protocol RunClock {
     var now: Date { get }
 }
 
-struct SystemClock: Clock {
-    var now: Date { Date() }
+public struct SystemClock: RunClock {
+    public init() {}
+    public var now: Date { Date() }
 }
 
-protocol AlertControlling {
+public protocol AlertControlling {
     /// Must replace any pending time-up request (implementations use a stable identifier).
     func scheduleTimeUp(at: Date, landmark: String)
     func startRinging()
@@ -19,18 +21,18 @@ protocol AlertControlling {
 }
 
 @Observable
-final class RunViewModel {
-    private(set) var run: FlightRun
-    private(set) var remainingSeconds: Int = 0
+public final class RunViewModel {
+    public private(set) var run: FlightRun
+    public private(set) var remainingSeconds: Int = 0
     /// Set when the run could not be saved, so the UI can tell the pilot.
-    var saveError: String?
+    public var saveError: String?
 
     private let store: RunStore
-    private let clock: Clock
+    private let clock: RunClock
     private let alerts: AlertControlling
     private var ringingStarted = false
 
-    init(run: FlightRun, store: RunStore, clock: Clock, alerts: AlertControlling) {
+    public init(run: FlightRun, store: RunStore, clock: RunClock, alerts: AlertControlling) {
         self.run = run
         self.store = store
         self.clock = clock
@@ -39,7 +41,7 @@ final class RunViewModel {
     }
 
     /// Resumes a saved, unfinished run in the correct phase.
-    static func restoreIfAny(store: RunStore, clock: Clock, alerts: AlertControlling) -> RunViewModel? {
+    public static func restoreIfAny(store: RunStore, clock: RunClock, alerts: AlertControlling) -> RunViewModel? {
         guard let saved = store.load() else { return nil }
         if saved.phase == .finished {
             store.clear()
@@ -55,7 +57,7 @@ final class RunViewModel {
         return vm
     }
 
-    func refresh() {
+    public func refresh() {
         let before = run
         run.tick(at: clock.now)
         remainingSeconds = run.remaining(at: clock.now)
@@ -66,7 +68,7 @@ final class RunViewModel {
         }
     }
 
-    func primaryTapped() {
+    public func primaryTapped() {
         switch run.phase {
         case .ready, .timeUp: break
         case .counting, .paused, .finished: return
@@ -82,7 +84,7 @@ final class RunViewModel {
     }
 
     /// Freezes the countdown and cancels the pending time-up alert.
-    func pauseTapped() {
+    public func pauseTapped() {
         guard case .counting = run.phase else { return }
         run.pause(at: clock.now)
         alerts.cancelScheduled()
@@ -91,7 +93,7 @@ final class RunViewModel {
     }
 
     /// Continues from the frozen time and re-arms the alert.
-    func resumeTapped() {
+    public func resumeTapped() {
         guard case .paused = run.phase else { return }
         run.resume(at: clock.now)
         remainingSeconds = run.remaining(at: clock.now)
@@ -100,7 +102,7 @@ final class RunViewModel {
     }
 
     /// Skips the running or paused countdown and starts the next leg now.
-    func nextLegTapped() {
+    public func nextLegTapped() {
         switch run.phase {
         case .counting, .paused: break
         default: return
@@ -120,7 +122,7 @@ final class RunViewModel {
         }
     }
 
-    func endFlightConfirmed() {
+    public func endFlightConfirmed() {
         let before = run
         run.endFlight()
         guard run != before else { return }
@@ -132,7 +134,7 @@ final class RunViewModel {
     }
 
     /// Saves the freshly created run so a relaunch resumes it at the ready screen.
-    func persistInitial() { save() }
+    public func persistInitial() { save() }
 
     private func save() {
         if run.phase == .finished {

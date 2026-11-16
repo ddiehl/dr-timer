@@ -1,4 +1,5 @@
 import Foundation
+import DRCore
 
 // MARK: - Seams
 // The alert logic talks only to these small protocols so it can be unit-tested
