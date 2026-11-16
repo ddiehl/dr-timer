@@ -2,6 +2,11 @@ import XCTest
 import DRCore
 @testable import DRTimer
 
+private final class FakeSync: FlightSyncing {
+    var sent: [[Flight]] = []
+    func send(_ flights: [Flight]) { sent.append(flights) }
+}
+
 final class AppModelTests: XCTestCase {
     private var dir: URL!
 
@@ -59,6 +64,56 @@ final class AppModelTests: XCTestCase {
         flight.name = "Renamed"
         model.updateFlight(flight)
         XCTAssertEqual(makeModel().flights.first?.name, "Renamed")
+    }
+
+    private func makeModel(sync: FlightSyncing) -> AppModel {
+        AppModel(repository: FlightRepository(fileURL: dir.appendingPathComponent("flights.json")),
+                 runStore: RunStore(fileURL: dir.appendingPathComponent("run.json")),
+                 sync: sync)
+    }
+
+    /// The Watch app may launch long after the phone last changed anything, so
+    /// the phone offers its current list as soon as it starts.
+    func testInitSendsCurrentFlights() throws {
+        let flights = [sample(), Flight(name: "Other", legs: [Leg(landmark: "Dam", seconds: 120)])]
+        try FlightRepository(fileURL: dir.appendingPathComponent("flights.json")).save(flights)
+        let sync = FakeSync()
+        _ = makeModel(sync: sync)
+        XCTAssertEqual(sync.sent.last, flights)
+    }
+
+    func testAddUpdateDeleteDuplicateEachSendFullList() {
+        let sync = FakeSync()
+        let model = makeModel(sync: sync)
+        var flight = sample()
+
+        model.addFlight(flight)
+        XCTAssertEqual(sync.sent.last, model.flights)
+
+        flight.name = "Renamed"
+        model.updateFlight(flight)
+        XCTAssertEqual(sync.sent.last, model.flights)
+
+        model.duplicateFlight(id: flight.id)
+        XCTAssertEqual(sync.sent.last, model.flights)
+
+        model.deleteFlight(id: flight.id)
+        XCTAssertEqual(sync.sent.last, model.flights)
+        XCTAssertEqual(sync.sent.count, 5) // one at init, one per change
+    }
+
+    /// Sending a list the phone failed to save would tell the Watch something
+    /// the phone itself will not remember after a relaunch.
+    func testFailedSaveDoesNotSend() {
+        let sync = FakeSync()
+        let model = AppModel(
+            repository: FlightRepository(fileURL: dir.appendingPathComponent("no-such-dir/flights.json")),
+            runStore: RunStore(fileURL: dir.appendingPathComponent("run.json")),
+            sync: sync)
+        let afterInit = sync.sent.count
+        model.addFlight(sample())
+        XCTAssertNotNil(model.storageError)
+        XCTAssertEqual(sync.sent.count, afterInit)
     }
 
     func testCorruptFlightsFileIsKeptAsideAndNewFlightPersists() throws {

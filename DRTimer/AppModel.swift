@@ -2,6 +2,12 @@ import Foundation
 import Observation
 import DRCore
 
+/// Hands the flight list to whatever carries it to the Watch. A seam so
+/// AppModel can be tested without WatchConnectivity.
+protocol FlightSyncing {
+    func send(_ flights: [Flight])
+}
+
 @Observable
 final class AppModel {
     private(set) var flights: [Flight] = []
@@ -10,15 +16,20 @@ final class AppModel {
 
     let repository: FlightRepository
     let runStore: RunStore
+    private let sync: FlightSyncing?
 
-    init(repository: FlightRepository, runStore: RunStore) {
+    init(repository: FlightRepository, runStore: RunStore, sync: FlightSyncing? = nil) {
         self.repository = repository
         self.runStore = runStore
+        self.sync = sync
         do {
             flights = try repository.loadAll()
         } catch {
             storageError = Self.moveUnreadableFileAside(repository.fileURL, reason: error)
         }
+        // The Watch app may launch long after the last change on the phone, so
+        // offer the current list straight away rather than waiting for an edit.
+        sync?.send(flights)
     }
 
     /// An unreadable flights file must never be overwritten by the next save:
@@ -42,7 +53,8 @@ final class AppModel {
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         return AppModel(
             repository: FlightRepository(fileURL: dir.appendingPathComponent("flights.json")),
-            runStore: RunStore(fileURL: dir.appendingPathComponent("run.json")))
+            runStore: RunStore(fileURL: dir.appendingPathComponent("run.json")),
+            sync: WatchConnectivitySender())
     }
 
     func addFlight(_ flight: Flight) {
@@ -75,6 +87,9 @@ final class AppModel {
         do {
             try repository.save(flights)
             storageError = nil
+            // Only after a successful save: sending a list the phone could not
+            // keep would tell the Watch something the phone will forget.
+            sync?.send(flights)
         } catch {
             storageError = "Could not save flights: \(error.localizedDescription)"
         }
