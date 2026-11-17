@@ -115,9 +115,29 @@ notification at the leg's end date is the backup for when the app is not running
 at all. At time up the Watch vibrates about every 1.5 s until you tap, because a
 single buzz with the wrist down is easy to miss.
 
-**Setup.** Install from Xcode onto the Watch, allow notifications and allow
-Health access when asked. Save a test flight on the phone with leg 1 = 1:00 and
-leg 2 = 1:00, plus one longer flight with a 15-minute leg.
+**Setup.**
+
+1. **Developer Mode on both devices**, once ever. iPhone: Settings > Privacy &
+   Security > Developer Mode > on, then reboot. Watch: Settings > Privacy &
+   Security > Developer Mode > on, then restart the Watch.
+2. `xcodegen generate && open DRTimer.xcodeproj` (the project file is generated,
+   so this is the only way to get a current one).
+3. In Xcode, Window > Devices and Simulators: the Watch appears under the
+   paired iPhone. Wait for "Preparing for development" to finish — the first
+   time this can take several minutes, and a run started before it finishes
+   fails with a confusing signing or connection error.
+4. Pick the **DRTimerWatch** scheme and the Watch as the destination, then Run.
+   The first install goes over the air and is slow; keep the Watch on its
+   charger, unlocked and awake. Signing is automatic: Xcode registers
+   `com.spartatechnology.drtimer.watchkitapp` against team 675JQKFZ8G.
+   If instead you run the **DRTimer** scheme on the iPhone, the Watch app rides
+   along embedded and shows up in the iPhone's Watch app under Available Apps.
+5. Open the **phone** app once, so it sends the flight list, then open the Watch
+   app. Allow notifications at launch; the Health prompt comes when you tap a
+   flight, not at launch.
+
+Save a test flight on the phone with leg 1 = 1:00 and leg 2 = 1:00, plus one
+longer flight with a 15-minute leg.
 
 | # | Steps | Expected | Result |
 |---|-------|----------|--------|
