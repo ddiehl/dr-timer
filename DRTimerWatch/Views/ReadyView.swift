@@ -22,6 +22,7 @@ struct ReadyView: View {
             .buttonStyle(.borderedProminent)
             .tint(.green)
             .foregroundStyle(.black)
+            GestureHintText(phase: flightRun.phase)
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

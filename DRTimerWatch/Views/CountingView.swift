@@ -45,6 +45,7 @@ struct CountingView: View {
                     .minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
+            GestureHintText(phase: flightRun.phase)
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

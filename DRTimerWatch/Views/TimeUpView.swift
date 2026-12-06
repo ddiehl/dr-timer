@@ -27,6 +27,7 @@ struct TimeUpView: View {
             .buttonStyle(.borderedProminent)
             .tint(.orange)
             .foregroundStyle(.black)
+            GestureHintText(phase: flightRun.phase)
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
