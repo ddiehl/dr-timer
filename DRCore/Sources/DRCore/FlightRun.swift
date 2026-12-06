@@ -112,7 +112,7 @@ public struct FlightRun: Codable, Equatable, Sendable {
     /// Allowed while counting and while paused on purpose: a pilot who taps the
     /// wrong flight, or who lands early, otherwise has no way out — on the Watch
     /// the list is swapped out rather than pushed, so there is no back gesture,
-    /// and force-quitting restores the run at launch. Both callers confirm first.
+    /// and force-quitting restores the run at launch. Every caller confirms first.
     public mutating func endFlight() {
         switch phase {
         case .ready, .counting, .paused, .timeUp: phase = .finished
