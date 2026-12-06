@@ -5,9 +5,11 @@ import SwiftUI
 ///
 /// Without it, one stray tap on a flight row commits the pilot to that flight:
 /// the list is swapped out rather than pushed, so there is no back gesture, and
-/// force-quitting does not help because the run is restored at launch. The
-/// phone allows ending a flight in exactly these two phases, and this keeps the
-/// Watch to the same rule.
+/// force-quitting does not help because the run is restored at launch.
+///
+/// Covers the ready and time-up screens. The counting screen carries the same
+/// question inside its leg-options menu instead, since a long press there
+/// already belongs to pause and skip.
 struct EndFlightMenu: ViewModifier {
     let run: RunViewModel
 

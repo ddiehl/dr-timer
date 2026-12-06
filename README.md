@@ -54,9 +54,17 @@ What it does:
   single buzz with the wrist down is easy to miss, and a missed end of leg is
   the one failure this app exists to prevent. Tapping both stops the vibration
   and starts the next leg, so there is nothing extra to dismiss.
-- **Pause and skip behind a long press**, with a second confirmation on skip. A
-  single tap on the counting screen does nothing: a stray tap in turbulence must
-  not end a leg early.
+- **Pause, skip and end flight behind a long press**, with a second confirmation
+  on skip and on ending. A single tap on the counting screen does nothing: a stray
+  tap in turbulence must not end a leg early.
+- **A permanent hint line** at the bottom of every run screen — "hold for options"
+  while a leg counts or is paused, "hold to end flight" on the ready and time-up
+  screens. The gesture is otherwise invisible, and the author of it had himself
+  forgotten it existed. `RunGestureHint` in `DRCore` decides the wording.
+- **A flight can be ended at any point in a run**, on both platforms, not only
+  between legs. A pilot who taps the wrong flight or lands early otherwise has to
+  wait the leg out — and on the Watch there is no back gesture and force-quitting
+  restores the run, so there was genuinely no exit.
 
 **Why a workout session.** watchOS suspends an ordinary app seconds after the
 wrist drops, which would stop the countdown and the haptics. Picking a flight

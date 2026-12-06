@@ -97,6 +97,7 @@ or speaker) and the phone vibrates, without unlocking.
 | u | Battery: note the battery % at the start of a **1 to 2 h** run (or a ground test with long legs), with the headset connected. | Note the % used per hour: ____ %/h. It must be comfortably affordable for your longest flight. | |
 | v | While a leg counts, **pull down Control Center** (or Notification Center) and leave it open for longer than your Auto-Lock time. | The screen does not dim or lock while Control Center is open. | |
 | w | Walk through the ready, counting, time's-up and finished screens. | No tab bar is visible on any of them. | |
+| x | **While a leg counts**, tap the x at the top right and confirm "End flight". Repeat while **paused**. | The x is visible mid-leg and clear of the countdown and the PAUSE / NEXT LEG buttons. It asks "End this flight?" first; confirming leaves the flight, and reopening the app does not bring the run back. | |
 
 If **(b)** or **(d)** fails, the alert approach must be changed before this app is used
 in flight. The same applies to any failure in (g) to (q). Write down exactly what happened (sound? vibration? notification?
@@ -153,9 +154,11 @@ longer flight with a 15-minute leg.
 | j | Note the Watch battery % at the start of a 1–2 h run. | Note the % used per hour: ____ %/h. It must be affordable for your longest flight. | |
 | k | Start a run on the Watch, then **delete or edit that flight on the phone** mid-run. | The run on the Watch carries on unchanged with its own copy; the list updates only once you leave the run. | |
 | l | Delete every flight on the phone, then open the Watch app. | The Watch shows "No flights" and "Send flights from the iPhone." rather than a blank screen. | |
-| m | Tap a flight by mistake, then **long-press** the ready screen and confirm "End flight". Repeat from a time-up screen. | You get back to the flight list without flying the whole flight. Force-quitting instead should bring the run back, so this gesture is the only way out. | |
+| m | Tap a flight by mistake, then **long-press** the ready screen and confirm "End flight". Repeat from a time-up screen, and **repeat mid-leg** (long-press while counting, choose "End flight", confirm). | You get back out of the flight without flying it. Mid-leg the menu's third item is **End flight** and it asks "End this flight?" first. Force-quitting instead should bring the run back, so this gesture is the only way out. | |
 | n | In the Watch's Settings, turn **off** Health access (or notifications) for Pilot Timer, then open the flight list. | An orange line warns that the timer only runs while the app is open (or that there is no backup buzz). It disappears when access is restored, without relaunching. | |
 | o | Long-press mid-leg to open the menu, then let the leg reach **time up** with the menu still open. | Note what happens: the menu's Pause and Skip do nothing once the leg has ended. This is a known rough edge — record whether it is confusing in practice. | |
+| p | Look at the bottom line of each run screen: ready, counting, counting on the **last leg** (no "next:" line), paused, and time up. | Every one carries a small grey hint — "hold for options" while counting or paused, "hold to end flight" on ready and time up. It is on one line, legible, and the big clock has not shrunk or moved. | |
+| q | Start a **2-minute** leg, long-press, end the flight, then lower your wrist and wait past where that leg would have ended. | No buzz and no notification arrive for the abandoned leg: the pending alert goes with the run. Relaunching the app does not bring the run back. | |
 
 If **(c)** fails, the workout session is not holding the app awake and the Watch
 app must not be relied on with the wrist down. If **(b)** or **(e)** fails, the
