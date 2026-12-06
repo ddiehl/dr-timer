@@ -35,6 +35,17 @@ final class AppModel {
         }
     }
 
+    /// Re-offers the current list to the Watch without a save.
+    ///
+    /// A push can be dropped and the failure is deliberately invisible — most
+    /// often because the Watch app was not installed yet when the phone app
+    /// started. Before this existed the list was then not offered again until
+    /// the pilot happened to edit a flight, so a pilot who installed the Watch
+    /// app and never touched their flights flew with an empty Watch list.
+    func resync() {
+        sync?.send(flights)
+    }
+
     /// An unreadable flights file must never be overwritten by the next save:
     /// rename it to flights.corrupt-<timestamp>.json beside the original.
     private static func moveUnreadableFileAside(_ url: URL, reason: Error) -> String {

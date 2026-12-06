@@ -26,6 +26,12 @@ struct DRTimerApp: App {
             // still counts: the screen must not lock mid-leg. Only release it
             // once the app is really in the background.
             UIApplication.shared.isIdleTimerDisabled = (phase != .background)
+            // A push the Watch never received is invisible to the phone, so
+            // offer the list again every time the app comes to the front. The
+            // case this covers is the pilot installing the Watch app while the
+            // phone app is already running: the launch-time push was rejected
+            // and nothing else would retry it until the next flight edit.
+            if phase == .active { model.resync() }
         }
     }
 }

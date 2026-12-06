@@ -50,6 +50,16 @@ extension WatchConnectivitySender: WCSessionDelegate {
         push()
     }
 
+    /// Fires when the Watch app is installed or removed, or a Watch is paired
+    /// or unpaired. The install is the case that matters: a context pushed
+    /// before the Watch app existed was rejected with watchAppNotInstalled and
+    /// dropped, so the list must be offered again now there is somewhere for
+    /// it to go. This is the same "sent too early" problem that
+    /// `activationDidCompleteWith` already replays, one layer out.
+    func sessionWatchStateDidChange(_ session: WCSession) {
+        push()
+    }
+
     /// Required by the protocol on iOS. Both mean the context should be
     /// re-pushed once a session is available again.
     func sessionDidBecomeInactive(_ session: WCSession) {}

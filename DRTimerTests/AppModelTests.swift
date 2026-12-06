@@ -82,6 +82,23 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(sync.sent.last, flights)
     }
 
+    /// Regression: the phone's only sync triggers were launch and save, so a
+    /// list pushed before the Watch app was installed got dropped and was
+    /// never offered again until the pilot happened to edit a flight. Coming
+    /// back to the foreground must re-offer the current list on its own.
+    func testResyncResendsCurrentFlightsWithoutASave() throws {
+        let flights = [sample()]
+        try FlightRepository(fileURL: dir.appendingPathComponent("flights.json")).save(flights)
+        let sync = FakeSync()
+        let model = makeModel(sync: sync)
+        XCTAssertEqual(sync.sent.count, 1, "init should send once")
+
+        model.resync()
+
+        XCTAssertEqual(sync.sent.count, 2, "resync should send again")
+        XCTAssertEqual(sync.sent.last, model.flights)
+    }
+
     func testAddUpdateDeleteDuplicateEachSendFullList() {
         let sync = FakeSync()
         let model = makeModel(sync: sync)
