@@ -2,13 +2,15 @@ import DRCore
 import SwiftUI
 
 /// The leg counting down. No button: the only thing the pilot should be able to
-/// do by accident is nothing. Pause and skip are behind a long press, because a
-/// stray tap in turbulence must not end a leg early.
+/// do by accident is nothing. Pause, skip and ending the flight are behind a long
+/// press, because a stray tap in turbulence must not end a leg early. The hint
+/// line at the bottom is what tells the pilot the long press is there.
 struct CountingView: View {
     let run: RunViewModel
 
     @State private var showingMenu = false
     @State private var confirmingSkip = false
+    @State private var confirmingEnd = false
 
     private var isPaused: Bool {
         if case .paused = run.run.phase { return true }
@@ -57,11 +59,13 @@ struct CountingView: View {
                 if isPaused { run.resumeTapped() } else { run.pauseTapped() }
             }
             Button("Skip to next leg") { confirmingSkip = true }
+            Button("End flight", role: .destructive) { confirmingEnd = true }
             Button("Cancel", role: .cancel) {}
         }
         // On an enclosing view, so the two dialogs never contend for one
         // presentation slot: the menu dismisses, then this one opens.
         .modifier(SkipConfirmation(isPresented: $confirmingSkip, onSkip: run.nextLegTapped))
+        .modifier(EndConfirmation(isPresented: $confirmingEnd, onEnd: run.endFlightConfirmed))
     }
 }
 
@@ -78,6 +82,26 @@ private struct SkipConfirmation: ViewModifier {
         }
         .confirmationDialog("Skip leg?", isPresented: $isPresented, titleVisibility: .visible) {
             Button("Skip leg", role: .destructive, action: onSkip)
+            Button("Keep flying", role: .cancel) {}
+        }
+    }
+}
+
+
+/// Second gate on leaving the flight mid-leg. Same copy as `EndFlightMenu`, which
+/// covers the ready and time-up screens, so the pilot meets one question however
+/// they get here. Its own modifier for the same reason as `SkipConfirmation`:
+/// two confirmation dialogs on one view contend for a single presentation slot.
+private struct EndConfirmation: ViewModifier {
+    @Binding var isPresented: Bool
+    let onEnd: () -> Void
+
+    func body(content: Content) -> some View {
+        ZStack {
+            content
+        }
+        .confirmationDialog("End this flight?", isPresented: $isPresented, titleVisibility: .visible) {
+            Button("End flight", role: .destructive, action: onEnd)
             Button("Keep flying", role: .cancel) {}
         }
     }
