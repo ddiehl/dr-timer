@@ -136,11 +136,26 @@ final class FlightRunTests: XCTestCase {
         XCTAssertEqual(r, before)
     }
 
-    func testEndFlightRefusedWhileCounting() {
+    func testEndFlightFromCountingFinishes() {
         var r = makeRun()
         r.advance(at: T)
         r.endFlight()
-        XCTAssertEqual(r.phase, .counting(leg: 0, endsAt: T.addingTimeInterval(750)))
+        XCTAssertEqual(r.phase, .finished)
+    }
+
+    func testEndFlightFromPausedFinishes() {
+        var r = makeRun()
+        r.advance(at: T)
+        r.pause(at: T.addingTimeInterval(10))
+        r.endFlight()
+        XCTAssertEqual(r.phase, .finished)
+    }
+
+    func testEndFlightFromFinishedStaysFinished() {
+        var r = makeRun()
+        r.endFlight()
+        r.endFlight()
+        XCTAssertEqual(r.phase, .finished)
     }
 
     func testEndFlightAllowedFromReadyAndTimeUp() {

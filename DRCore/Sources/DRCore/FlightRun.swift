@@ -107,10 +107,16 @@ public struct FlightRun: Codable, Equatable, Sendable {
         }
     }
 
+    /// Abandons the flight from any live phase, including mid-leg.
+    ///
+    /// Allowed while counting and while paused on purpose: a pilot who taps the
+    /// wrong flight, or who lands early, otherwise has no way out — on the Watch
+    /// the list is swapped out rather than pushed, so there is no back gesture,
+    /// and force-quitting restores the run at launch. Both callers confirm first.
     public mutating func endFlight() {
         switch phase {
-        case .ready, .timeUp: phase = .finished
-        case .counting, .paused, .finished: break
+        case .ready, .counting, .paused, .timeUp: phase = .finished
+        case .finished: break
         }
     }
 }

@@ -154,12 +154,41 @@ final class RunViewModelTests: XCTestCase {
         XCTAssertTrue(alerts.events.isEmpty)
     }
 
-    func testEndFlightIgnoredWhileCounting() {
+    /// The pending time-up notification must go with the run. Otherwise the leg's
+    /// alert fires later and the Watch buzzes for a flight that is no longer on screen.
+    func testEndFlightMidLegCancelsThePendingAlertAndClearsTheRun() {
         let vm = makeVM()
         vm.primaryTapped()
+        alerts.events.removeAll()
+        clock.advance(10)
         vm.endFlightConfirmed()
-        XCTAssertEqual(vm.run.phase, .counting(leg: 0, endsAt: clock.now.addingTimeInterval(60)))
-        XCTAssertNotNil(store.load())
+        XCTAssertEqual(vm.run.phase, .finished)
+        XCTAssertEqual(alerts.count("cancel"), 1)
+        XCTAssertNil(store.load())
+    }
+
+    func testEndFlightWhilePausedFinishesAndClearsTheRun() {
+        let vm = makeVM()
+        vm.primaryTapped()
+        clock.advance(10)
+        vm.pauseTapped()
+        vm.endFlightConfirmed()
+        XCTAssertEqual(vm.run.phase, .finished)
+        XCTAssertNil(store.load())
+    }
+
+    /// Ending while the alarm is repeating must silence it, not leave the Watch
+    /// buzzing with no run on screen.
+    func testEndFlightWhileRingingStopsTheRingingAndCancels() {
+        let vm = makeVM()
+        vm.primaryTapped()
+        clock.advance(60); vm.refresh()
+        XCTAssertEqual(alerts.count("start"), 1)
+        alerts.events.removeAll()
+        vm.endFlightConfirmed()
+        XCTAssertEqual(alerts.count("stop"), 1)
+        XCTAssertEqual(alerts.count("cancel"), 1)
+        XCTAssertNil(store.load())
     }
 
     func testEndFlightFromReadyAndTimeUpFinishesAndClears() {
