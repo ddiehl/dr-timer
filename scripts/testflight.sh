@@ -4,11 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-current=$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\([0-9]*\)".*/\1/p' project.yml)
+# The phone and Watch targets each carry a build number, and App Store Connect
+# rejects an embedded Watch app whose build number differs from its companion's.
+# So take the highest in the file and set every target to the next one.
+current=$(grep -o 'CURRENT_PROJECT_VERSION: "[0-9]*"' project.yml | grep -o '[0-9]*' | sort -n | tail -1)
 next=$((current + 1))
-sed -i '' "s/CURRENT_PROJECT_VERSION: \"$current\"/CURRENT_PROJECT_VERSION: \"$next\"/" project.yml
+sed -i '' "s/CURRENT_PROJECT_VERSION: \"[0-9]*\"/CURRENT_PROJECT_VERSION: \"$next\"/g" project.yml
 xcodegen generate >/dev/null
-echo "Build number: $current -> $next"
+echo "Build number: $current -> $next (all targets)"
 
 mkdir -p build
 rm -rf build/DRTimer.xcarchive build/export
