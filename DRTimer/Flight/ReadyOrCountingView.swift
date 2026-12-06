@@ -70,8 +70,11 @@ struct ReadyOrCountingView: View {
             }
             .padding(24)
         }
+        // Present while a leg counts too: a pilot who taps the wrong flight, or
+        // who lands early, otherwise has to wait the leg out. It confirms before
+        // acting, so a stray tap costs nothing.
         .overlay(alignment: .topTrailing) {
-            if isReady { EndFlightControl(action: viewModel.endFlightConfirmed) }
+            EndFlightControl(action: viewModel.endFlightConfirmed)
         }
         .preferredColorScheme(.dark)
     }
