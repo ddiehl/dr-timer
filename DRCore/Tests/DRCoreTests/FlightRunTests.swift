@@ -45,12 +45,55 @@ final class FlightRunTests: XCTestCase {
         var r = makeRun()
         r.advance(at: T)
         r.tick(at: T.addingTimeInterval(750))
-        XCTAssertEqual(r.phase, .timeUp(leg: 0))
+        XCTAssertEqual(r.phase, .timeUp(leg: 0, endedAt: T.addingTimeInterval(750)))
         var late = makeRun()
         late.advance(at: T)
         late.tick(at: T.addingTimeInterval(100_000))
-        XCTAssertEqual(late.phase, .timeUp(leg: 0))
+        XCTAssertEqual(late.phase, .timeUp(leg: 0, endedAt: T.addingTimeInterval(750)))
         XCTAssertEqual(late.remaining(at: T.addingTimeInterval(100_000)), 0)
+    }
+
+    /// The overdue count-up has to start from when the leg was due to end, not
+    /// from when the app noticed, or a pilot who raises their wrist late sees
+    /// the count restart from zero.
+    func testTickPastEndRecordsOriginalEndAsEndedAt() {
+        var r = makeRun()
+        r.advance(at: T)
+        r.tick(at: T.addingTimeInterval(800))
+        XCTAssertEqual(r.phase, .timeUp(leg: 0, endedAt: T.addingTimeInterval(750)))
+    }
+
+    func testOverdueCountsUpFromEnd() {
+        var r = makeRun()
+        r.advance(at: T)
+        r.tick(at: T.addingTimeInterval(800))
+        XCTAssertEqual(r.overdue(at: T.addingTimeInterval(750)), 0)
+        XCTAssertEqual(r.overdue(at: T.addingTimeInterval(797.9)), 47)
+        XCTAssertEqual(r.overdue(at: T.addingTimeInterval(9999)), 9249)
+    }
+
+    func testOverdueIsZeroBeforeEnd() {
+        var r = makeRun()
+        r.advance(at: T)
+        XCTAssertEqual(r.overdue(at: T), 0)
+        XCTAssertEqual(r.overdue(at: T.addingTimeInterval(700)), 0)
+    }
+
+    func testOverdueIsZeroWhenNotTimeUp() {
+        let ready = makeRun()
+        XCTAssertEqual(ready.overdue(at: T.addingTimeInterval(9999)), 0)
+        var finished = makeRun()
+        finished.endFlight()
+        XCTAssertEqual(finished.overdue(at: T.addingTimeInterval(9999)), 0)
+    }
+
+    /// Skip goes through timeUp on its way to the next leg; it must not leave
+    /// the run sitting at time up.
+    func testSkipToNextLegStillStartsNextCountdown() {
+        var r = makeRun()
+        r.advance(at: T)
+        r.skipToNextLeg(at: T.addingTimeInterval(10))
+        XCTAssertEqual(r.phase, .counting(leg: 1, endsAt: T.addingTimeInterval(310)))
     }
 
     func testAdvanceFromTimeUpStartsNextLegFromTapTimeNotPlannedTime() {
@@ -67,7 +110,7 @@ final class FlightRunTests: XCTestCase {
         r.tick(at: T.addingTimeInterval(750))
         r.advance(at: T.addingTimeInterval(760))
         r.tick(at: T.addingTimeInterval(2000))
-        XCTAssertEqual(r.phase, .timeUp(leg: 1))
+        XCTAssertEqual(r.phase, .timeUp(leg: 1, endedAt: T.addingTimeInterval(760 + 300)))
         r.advance(at: T.addingTimeInterval(2001))
         XCTAssertEqual(r.phase, .finished)
         XCTAssertNil(r.currentLegIndex)
@@ -93,11 +136,26 @@ final class FlightRunTests: XCTestCase {
         XCTAssertEqual(r, before)
     }
 
-    func testEndFlightRefusedWhileCounting() {
+    func testEndFlightFromCountingFinishes() {
         var r = makeRun()
         r.advance(at: T)
         r.endFlight()
-        XCTAssertEqual(r.phase, .counting(leg: 0, endsAt: T.addingTimeInterval(750)))
+        XCTAssertEqual(r.phase, .finished)
+    }
+
+    func testEndFlightFromPausedFinishes() {
+        var r = makeRun()
+        r.advance(at: T)
+        r.pause(at: T.addingTimeInterval(10))
+        r.endFlight()
+        XCTAssertEqual(r.phase, .finished)
+    }
+
+    func testEndFlightFromFinishedStaysFinished() {
+        var r = makeRun()
+        r.endFlight()
+        r.endFlight()
+        XCTAssertEqual(r.phase, .finished)
     }
 
     func testEndFlightAllowedFromReadyAndTimeUp() {

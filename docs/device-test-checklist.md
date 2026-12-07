@@ -97,7 +97,69 @@ or speaker) and the phone vibrates, without unlocking.
 | u | Battery: note the battery % at the start of a **1 to 2 h** run (or a ground test with long legs), with the headset connected. | Note the % used per hour: ____ %/h. It must be comfortably affordable for your longest flight. | |
 | v | While a leg counts, **pull down Control Center** (or Notification Center) and leave it open for longer than your Auto-Lock time. | The screen does not dim or lock while Control Center is open. | |
 | w | Walk through the ready, counting, time's-up and finished screens. | No tab bar is visible on any of them. | |
+| x | **While a leg counts**, tap the x at the top right and confirm "End flight". Repeat while **paused**. | The x is visible mid-leg and clear of the countdown and the PAUSE / NEXT LEG buttons. It asks "End this flight?" first; confirming leaves the flight, and reopening the app does not bring the run back. | |
 
 If **(b)** or **(d)** fails, the alert approach must be changed before this app is used
 in flight. The same applies to any failure in (g) to (q). Write down exactly what happened (sound? vibration? notification?
 headset or speaker?) and report it back.
+
+## Watch
+
+The Watch app is flight mode only: it flies flights planned on the phone and
+never edits them. Nothing below has been run on a real Watch yet.
+
+**How it stays awake.** watchOS suspends an ordinary app seconds after the wrist
+drops, which would stop both the countdown and the haptics. So picking a flight
+starts an `HKWorkoutSession` (activity type "other"), which is the supported way
+to keep running with the wrist down; it ends when you leave the run. A local
+notification at the leg's end date is the backup for when the app is not running
+at all. At time up the Watch vibrates about every 1.5 s until you tap, because a
+single buzz with the wrist down is easy to miss.
+
+**Setup.**
+
+1. **Developer Mode on both devices**, once ever. iPhone: Settings > Privacy &
+   Security > Developer Mode > on, then reboot. Watch: Settings > Privacy &
+   Security > Developer Mode > on, then restart the Watch.
+2. `xcodegen generate && open DRTimer.xcodeproj` (the project file is generated,
+   so this is the only way to get a current one).
+3. In Xcode, Window > Devices and Simulators: the Watch appears under the
+   paired iPhone. Wait for "Preparing for development" to finish — the first
+   time this can take several minutes, and a run started before it finishes
+   fails with a confusing signing or connection error.
+4. Pick the **DRTimerWatch** scheme and the Watch as the destination, then Run.
+   The first install goes over the air and is slow; keep the Watch on its
+   charger, unlocked and awake. Signing is automatic: Xcode registers
+   `com.spartatechnology.drtimer.watchkitapp` against team 675JQKFZ8G.
+   If instead you run the **DRTimer** scheme on the iPhone, the Watch app rides
+   along embedded and shows up in the iPhone's Watch app under Available Apps.
+5. Open the **phone** app once, so it sends the flight list, then open the Watch
+   app. Allow notifications at launch; the Health prompt comes when you tap a
+   flight, not at launch.
+
+Save a test flight on the phone with leg 1 = 1:00 and leg 2 = 1:00, plus one
+longer flight with a 15-minute leg.
+
+| # | Steps | Expected | Result |
+|---|-------|----------|--------|
+| a | Save a flight on the phone with the Watch app closed, then open the Watch app. Then turn **Bluetooth off on the phone** (or leave the phone behind) and open the Watch app again. | The flight is listed, with its leg count and total time, and a "Synced …" line. It is still listed with the phone away: the Watch keeps its own copy. | |
+| b | Start a 1-minute leg, then **lower your wrist** and wait. | At time up the Watch vibrates repeatedly. Raising your wrist shows the time-up screen with the landmark and the overdue count already running. | |
+| c | Start a **15-minute** leg and keep the wrist down for the whole leg. | Vibrates at the end. This is the check that the workout session really holds the app awake for a realistic leg. | |
+| d | Start a 1-minute leg, then **force-quit the app** (or let the Watch suspend it). Wait past the end. | One notification buzz arrives, titled "Time's up" with the landmark. Reopening shows the time-up screen. | |
+| e | At time up, tap **Next leg**. | The vibration stops immediately and does not resume, and the next leg starts counting. On the last leg the button reads **Finish**. | |
+| f | While a leg counts, **tap once**. Then **long-press** and choose "Skip to next leg", and confirm. | A single tap does nothing. The long press opens the menu; skipping asks "Skip leg?" first, and only then moves to the next leg. | |
+| g | Long-press mid-leg, choose **Pause**, wait, then long-press and choose **Resume**. | The clock freezes and the screen says paused; resuming continues from the frozen time, not from where it would have been. | |
+| h | Relaunch the app mid-leg. Then relaunch it **after** the end time has passed. | Mid-leg it comes back counting with the right time left. After the end time it comes back on the time-up screen, vibrating, with the overdue count measured from the leg's own end — not from when you reopened it. | |
+| i | First run on a clean install. | Health permission is asked for once; after allowing, the green workout indicator shows while a flight is open. Declining Health still lets you fly, with the app awake only while it is frontmost. | |
+| j | Note the Watch battery % at the start of a 1–2 h run. | Note the % used per hour: ____ %/h. It must be affordable for your longest flight. | |
+| k | Start a run on the Watch, then **delete or edit that flight on the phone** mid-run. | The run on the Watch carries on unchanged with its own copy; the list updates only once you leave the run. | |
+| l | Delete every flight on the phone, then open the Watch app. | The Watch shows "No flights" and "Send flights from the iPhone." rather than a blank screen. | |
+| m | Tap a flight by mistake, then **long-press** the ready screen and confirm "End flight". Repeat from a time-up screen, and **repeat mid-leg** (long-press while counting, choose "End flight", confirm). | You get back out of the flight without flying it. Mid-leg the menu's third item is **End flight** and it asks "End this flight?" first. Force-quitting instead should bring the run back, so this gesture is the only way out. | |
+| n | In the Watch's Settings, turn **off** Health access (or notifications) for Pilot Timer, then open the flight list. | An orange line warns that the timer only runs while the app is open (or that there is no backup buzz). It disappears when access is restored, without relaunching. | |
+| o | Long-press mid-leg to open the menu, then let the leg reach **time up** with the menu still open. Try each of Pause, Skip and **End flight**. | Note what happens. Pause and Skip do nothing once the leg has ended. End flight is the unknown one: the screen that owns its confirmation is torn down the moment the leg ends, so the dialog may never appear — record what it actually does. Known rough edge. | |
+| p | Look at the bottom line of each run screen: ready, counting, counting on the **last leg** (no "next:" line), paused, and time up. | Every one carries a small grey hint — "hold for options" while counting or paused, "hold to end flight" on ready and time up. It is on one line and legible, and the big clock is still full size. (It sits slightly higher than before — the hint takes its row from the flexible spacers — which is expected.) | |
+| q | Start a **2-minute** leg, long-press, end the flight, then lower your wrist and wait past where that leg would have ended. | No buzz and no notification arrive for the abandoned leg: the pending alert goes with the run. Relaunching the app does not bring the run back. | |
+
+If **(c)** fails, the workout session is not holding the app awake and the Watch
+app must not be relied on with the wrist down. If **(b)** or **(e)** fails, the
+repeating alert is not working and the whole point of the Watch app is lost.

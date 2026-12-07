@@ -4,7 +4,7 @@ On the App Store as [Pilot Training - Timer](https://apps.apple.com/us/app/pilot
 
 An iPhone dead-reckoning timer for flying. You plan a flight as a list of legs (a landmark and a time in mm:ss), then fly it: each leg counts down, rings and vibrates when it ends, and you tap to advance to the next leg. Flights and the in-progress run are saved on the device as JSON files.
 
-The timing and data model live in `DRCore`, a Foundation-only Swift package that is shared by the iPhone app and (later) the Apple Watch.
+The timing and data model live in `DRCore`, a Foundation-only Swift package shared by the iPhone app and the Apple Watch app.
 
 ## Generate the project
 
@@ -37,23 +37,73 @@ Simulator tests cannot verify audio, vibration, the silent switch or the locked-
 2. The device test checklist must be run before relying on the app in flight.
 3. The spec says "iPhone 17 on iOS 17", which is likely inconsistent (iPhone 17 ships with iOS 26 or later). Confirm the real iOS version on the phone.
 
-## Next: Apple Watch
+## The Apple Watch app
 
-Open items:
+`DRTimerWatch` is a **flight-mode-only** companion: it flies flights planned on
+the phone and never creates, edits or deletes one. Target is watchOS 10 (the
+author's Watch is a Series 7), and the app runs independently of the phone once
+flights have arrived — the point being that the phone can stay in the bag.
 
-- Find the Watch model and watchOS version first. The user said it is "not new", so the minimum watchOS target may need to be lower than the `.watchOS(.v10)` set in `DRCore/Package.swift`.
-- Standalone Watch timers: the Watch must run its own timers and haptics, and must never depend on the phone once a leg is running.
-- WatchConnectivity: send flights from the phone to the Watch, and sync run state in both directions.
+What it does:
 
-Already prepared: `DRCore` imports only Foundation, declares a watchOS platform, and `PortabilityTests` pins the JSON keys of a `Flight` (`id`, `name`, `legs`, `landmark`, `seconds`) so the transfer format cannot drift silently.
+- **Flight list** — name, leg count, total time, and a "Synced …" line so a sync
+  that silently never arrived is visible rather than invisible.
+- **Run screens** — ready, counting, paused, time up with an overdue count-up,
+  and flight complete.
+- **Repeating haptics at time up**, about every 1.5 s until the pilot taps. A
+  single buzz with the wrist down is easy to miss, and a missed end of leg is
+  the one failure this app exists to prevent. Tapping both stops the vibration
+  and starts the next leg, so there is nothing extra to dismiss.
+- **Pause, skip and end flight behind a long press**, with a second confirmation
+  on skip and on ending. A single tap on the counting screen does nothing: a stray
+  tap in turbulence must not end a leg early.
+- **A permanent hint line** at the bottom of every run screen — "hold for options"
+  while a leg counts or is paused, "hold to end flight" on the ready and time-up
+  screens. The gesture is otherwise invisible, and the author of it had himself
+  forgotten it existed. `RunGestureHint` in `DRCore` decides the wording.
+- **A flight can be ended at any point in a run**, on both platforms, not only
+  between legs. A pilot who taps the wrong flight or lands early otherwise has to
+  wait the leg out — and on the Watch there is no back gesture and force-quitting
+  restores the run, so there was genuinely no exit.
 
-Not verified: a real watchOS build was not run, because the watchOS platform runtime is not installed on the development machine. `DRCore` was only typechecked against the WatchOS SDK with:
+**Why a workout session.** watchOS suspends an ordinary app seconds after the
+wrist drops, which would stop the countdown and the haptics. Picking a flight
+starts an `HKWorkoutSession` (activity type `.other`), the supported way to keep
+running with the wrist down. Declining Health access is not fatal: the timer and
+vibrations still work while the app is frontmost. A local notification at the
+leg's end date is the backup for when the app is not running at all.
+
+**How flights arrive.** The phone pushes its whole list through WatchConnectivity
+`updateApplicationContext` whenever it saves, and the Watch writes it to its own
+file. The phone is the master copy, so each payload replaces the Watch's list. A
+context that does not decode is ignored rather than emptying the Watch.
+
+In `DRCore` (shared, and therefore unit-tested on the Mac): `FlightRun` and
+`RunViewModel` (the run state machine and its view model), `FlightSyncPayload`
+and `SyncedFlightStore` (the transfer format and the Watch's copy),
+`RepeatingAlertController` (the repeating alert, with haptics, notifications and
+timers behind protocols), and `WatchAppModel`.
+
+Build and test it:
 
 ```
-swiftc -typecheck -sdk $(xcrun --sdk watchos --show-sdk-path) -target arm64_32-apple-watchos10.0 DRCore/Sources/DRCore/*.swift
+swift test --package-path DRCore
+xcodegen generate && xcodebuild -project DRTimer.xcodeproj -scheme DRTimerWatch -destination 'generic/platform=watchOS' build
 ```
 
-Once the runtime is installed, run `xcodebuild -scheme DRCore -destination 'generic/platform=watchOS' build` from `DRCore/`.
+Embedding the Watch app means the `DRTimer` scheme now needs the watchOS
+platform installed (`xcodebuild -downloadPlatform watchOS`, about 4 GB).
+
+Follow-ups, in rough order of value:
+
+1. **Report back to the phone** — the Watch run is currently one-way; the phone
+   does not know a flight is being flown on the wrist.
+2. **Sound on the Watch**, as an option alongside the haptics.
+3. **A complication**, so a flight can be started from the watch face.
+
+Nothing in [the Watch section of the device checklist](docs/device-test-checklist.md)
+has been run on a real Watch yet. Vibration, the wrist-down behaviour and the
+workout session cannot be tested in the simulator.
 
 ## Licence
 

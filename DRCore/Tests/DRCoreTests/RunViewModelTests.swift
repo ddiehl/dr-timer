@@ -1,8 +1,7 @@
 import XCTest
-import DRCore
-@testable import DRTimer
+@testable import DRCore
 
-private final class FakeClock: Clock {
+private final class FakeClock: RunClock {
     var now: Date
     init(_ now: Date = Date(timeIntervalSince1970: 1_000_000)) { self.now = now }
     func advance(_ s: TimeInterval) { now = now.addingTimeInterval(s) }
@@ -59,7 +58,7 @@ final class RunViewModelTests: XCTestCase {
         XCTAssertEqual(vm.remainingSeconds, 1)
         XCTAssertEqual(alerts.count("start"), 0)
         clock.advance(1); vm.refresh()
-        XCTAssertEqual(vm.run.phase, .timeUp(leg: 0))
+        XCTAssertEqual(vm.run.phase, .timeUp(leg: 0, endedAt: Date(timeIntervalSince1970: 1_000_060)))
         XCTAssertEqual(vm.remainingSeconds, 0)
         XCTAssertEqual(alerts.count("start"), 1)
     }
@@ -119,11 +118,25 @@ final class RunViewModelTests: XCTestCase {
         clock.advance(500)
         let a2 = RecordingAlerts()
         let restored = RunViewModel.restoreIfAny(store: store, clock: clock, alerts: a2)
-        XCTAssertEqual(restored?.run.phase, .timeUp(leg: 0))
+        XCTAssertEqual(restored?.run.phase, .timeUp(leg: 0, endedAt: Date(timeIntervalSince1970: 1_000_060)))
         XCTAssertEqual(a2.count("start"), 1)
         XCTAssertEqual(a2.count("schedule"), 0)
         restored?.refresh()
         XCTAssertEqual(a2.count("start"), 1)
+    }
+
+    /// Relaunching after the leg was due to end must show how long the pilot is
+    /// overdue, counted from the original end rather than from the relaunch.
+    func testRestoreAfterEndPassedGoesToTimeUpWithOriginalEnd() {
+        let vm = makeVM()
+        vm.primaryTapped()
+        let end = Date(timeIntervalSince1970: 1_000_060)
+        clock.advance(150)
+        let a2 = RecordingAlerts()
+        let restored = RunViewModel.restoreIfAny(store: store, clock: clock, alerts: a2)
+        XCTAssertEqual(restored?.run.phase, .timeUp(leg: 0, endedAt: end))
+        XCTAssertEqual(a2.count("start"), 1)
+        XCTAssertEqual(restored?.run.overdue(at: clock.now), 90)
     }
 
     func testRestoreWithNothingSavedReturnsNil() {
@@ -141,12 +154,41 @@ final class RunViewModelTests: XCTestCase {
         XCTAssertTrue(alerts.events.isEmpty)
     }
 
-    func testEndFlightIgnoredWhileCounting() {
+    /// The pending time-up notification must go with the run. Otherwise the leg's
+    /// alert fires later and the Watch buzzes for a flight that is no longer on screen.
+    func testEndFlightMidLegCancelsThePendingAlertAndClearsTheRun() {
         let vm = makeVM()
         vm.primaryTapped()
+        alerts.events.removeAll()
+        clock.advance(10)
         vm.endFlightConfirmed()
-        XCTAssertEqual(vm.run.phase, .counting(leg: 0, endsAt: clock.now.addingTimeInterval(60)))
-        XCTAssertNotNil(store.load())
+        XCTAssertEqual(vm.run.phase, .finished)
+        XCTAssertEqual(alerts.count("cancel"), 1)
+        XCTAssertNil(store.load())
+    }
+
+    func testEndFlightWhilePausedFinishesAndClearsTheRun() {
+        let vm = makeVM()
+        vm.primaryTapped()
+        clock.advance(10)
+        vm.pauseTapped()
+        vm.endFlightConfirmed()
+        XCTAssertEqual(vm.run.phase, .finished)
+        XCTAssertNil(store.load())
+    }
+
+    /// Ending while the alarm is repeating must silence it, not leave the Watch
+    /// buzzing with no run on screen.
+    func testEndFlightWhileRingingStopsTheRingingAndCancels() {
+        let vm = makeVM()
+        vm.primaryTapped()
+        clock.advance(60); vm.refresh()
+        XCTAssertEqual(alerts.count("start"), 1)
+        alerts.events.removeAll()
+        vm.endFlightConfirmed()
+        XCTAssertEqual(alerts.count("stop"), 1)
+        XCTAssertEqual(alerts.count("cancel"), 1)
+        XCTAssertNil(store.load())
     }
 
     func testEndFlightFromReadyAndTimeUpFinishesAndClears() {
@@ -164,7 +206,7 @@ final class RunViewModelTests: XCTestCase {
         vm.primaryTapped()
         XCTAssertEqual(store.load()?.phase, vm.run.phase)
         clock.advance(60); vm.refresh()
-        XCTAssertEqual(store.load()?.phase, .timeUp(leg: 0))
+        XCTAssertEqual(store.load()?.phase, .timeUp(leg: 0, endedAt: Date(timeIntervalSince1970: 1_000_060)))
         vm.primaryTapped()
         XCTAssertEqual(store.load()?.phase, vm.run.phase)
     }

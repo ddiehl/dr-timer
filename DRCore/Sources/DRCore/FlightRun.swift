@@ -4,7 +4,9 @@ public enum RunPhase: Codable, Equatable, Sendable {
     case ready(leg: Int)
     case counting(leg: Int, endsAt: Date)
     case paused(leg: Int, remaining: TimeInterval)
-    case timeUp(leg: Int)
+    /// `endedAt` is when the leg was due to end, not when the app noticed, so
+    /// the overdue count-up is correct even if the pilot looks at it late.
+    case timeUp(leg: Int, endedAt: Date)
     case finished
 }
 
@@ -21,7 +23,7 @@ public struct FlightRun: Codable, Equatable, Sendable {
 
     public var currentLegIndex: Int? {
         switch phase {
-        case .ready(let n), .counting(let n, _), .paused(let n, _), .timeUp(let n): return n
+        case .ready(let n), .counting(let n, _), .paused(let n, _), .timeUp(let n, _): return n
         case .finished: return nil
         }
     }
@@ -46,9 +48,16 @@ public struct FlightRun: Codable, Equatable, Sendable {
         }
     }
 
+    /// Whole seconds since the current leg was due to end, rounded down, never
+    /// negative. 0 in any phase other than time up.
+    public func overdue(at now: Date) -> Int {
+        guard case .timeUp(_, let endedAt) = phase else { return 0 }
+        return max(0, Int(floor(now.timeIntervalSince(endedAt))))
+    }
+
     public mutating func tick(at now: Date) {
         if case .counting(let n, let endsAt) = phase, now >= endsAt {
-            phase = .timeUp(leg: n)
+            phase = .timeUp(leg: n, endedAt: endsAt)
         }
     }
 
@@ -57,7 +66,7 @@ public struct FlightRun: Codable, Equatable, Sendable {
         case .ready(let n):
             guard flight.legs.indices.contains(n) else { phase = .finished; return }
             phase = .counting(leg: n, endsAt: now.addingTimeInterval(TimeInterval(flight.legs[n].seconds)))
-        case .timeUp(let n):
+        case .timeUp(let n, _):
             let next = n + 1
             if flight.legs.indices.contains(next) {
                 phase = .counting(leg: next, endsAt: now.addingTimeInterval(TimeInterval(flight.legs[next].seconds)))
@@ -89,17 +98,25 @@ public struct FlightRun: Codable, Equatable, Sendable {
     public mutating func skipToNextLeg(at now: Date) {
         switch phase {
         case .counting(let n, _), .paused(let n, _):
-            phase = .timeUp(leg: n)
+            // Routed through timeUp so advance() picks the next leg, using now
+            // as the end: the pilot reached the landmark at this moment.
+            phase = .timeUp(leg: n, endedAt: now)
             advance(at: now)
         case .ready, .timeUp, .finished:
             break
         }
     }
 
+    /// Abandons the flight from any live phase, including mid-leg.
+    ///
+    /// Allowed while counting and while paused on purpose: a pilot who taps the
+    /// wrong flight, or who lands early, otherwise has no way out — on the Watch
+    /// the list is swapped out rather than pushed, so there is no back gesture,
+    /// and force-quitting restores the run at launch. Every caller confirms first.
     public mutating func endFlight() {
         switch phase {
-        case .ready, .timeUp: phase = .finished
-        case .counting, .paused, .finished: break
+        case .ready, .counting, .paused, .timeUp: phase = .finished
+        case .finished: break
         }
     }
 }

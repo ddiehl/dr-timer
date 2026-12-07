@@ -31,7 +31,7 @@ private final class Timers: TimerScheduling {
         let t = Tmr(nil, action); all.append(t); return t
     }
 }
-private final class Clk: Clock {
+private final class Clk: RunClock {
     var now = Date(timeIntervalSince1970: 1_000_000)
 }
 
@@ -76,8 +76,7 @@ final class AlertIntegrationTests: XCTestCase {
         assertQuiet()
     }
 
-    /// End flight is only offered on ready and time-up (not while counting),
-    /// so the leg runs to time-up first.
+    /// Ending from time up, with the alert already ringing.
     func testStartTimeUpThenEndFlightLeavesNothingActive() {
         vm.primaryTapped()
         clock.now = clock.now.addingTimeInterval(60)
@@ -87,6 +86,22 @@ final class AlertIntegrationTests: XCTestCase {
         vm.endFlightConfirmed()
         XCTAssertEqual(vm.run.phase, .finished)
         XCTAssertEqual(audio.alertPlays, 1)
+        assertQuiet()
+    }
+
+    /// Mid-leg is where the most is live at once: the silent keep-alive loop
+    /// holding the app awake, the one-shot end timer, and the pending
+    /// notification. Ending the flight has to take down all three together, and
+    /// this is the only test that checks they come down as a set.
+    func testStartThenEndFlightMidLegLeavesNothingActive() {
+        vm.primaryTapped()
+        XCTAssertEqual(audio.playing, .keepAlive)
+        XCTAssertEqual(notes.pending.count, 1)
+        clock.now = clock.now.addingTimeInterval(10)
+        vm.endFlightConfirmed()
+        XCTAssertEqual(vm.run.phase, .finished)
+        // Nothing rang: the leg never reached its end.
+        XCTAssertEqual(audio.alertPlays, 0)
         assertQuiet()
     }
 }

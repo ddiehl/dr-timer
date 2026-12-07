@@ -45,6 +45,21 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(loaded.phase, run.phase)
     }
 
+    /// A run saved before the time-up phase carried its end date cannot be
+    /// decoded any more. Discarding it is deliberate: the pilot loses an
+    /// in-progress run across that one upgrade, which is better than crashing
+    /// or guessing an end time the old file never recorded.
+    func testRunSavedInOldTimeUpFormatLoadsAsNil() throws {
+        let url = dir.appendingPathComponent("run.json")
+        let flight = sampleFlight()
+        let flightJSON = try JSONEncoder().encode(flight)
+        let old = """
+        {"flight":\(String(data: flightJSON, encoding: .utf8)!),"phase":{"timeUp":{"leg":0}}}
+        """
+        try Data(old.utf8).write(to: url)
+        XCTAssertNil(RunStore(fileURL: url).load())
+    }
+
     func testRunStoreCorruptFileReturnsNil() throws {
         let url = dir.appendingPathComponent("run.json")
         try Data("not json {".utf8).write(to: url)
